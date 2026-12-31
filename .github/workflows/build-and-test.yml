@@ -1,0 +1,110 @@
+name: "Test CLI Tool on Multiple Platforms"
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "comfy_cli/**"
+      - "tests/e2e/**"
+      - "tests/comfy_cli/command/test_jobs_pid_alive.py"
+      - "tests/conftest.py"
+      - "tests/comfy_cli/conftest.py"
+      - "tests/comfy_cli/jobs/test_jobs.py"
+      - ".github/workflows/build-and-test.yml"
+      - "!.coveragerc"
+      - "!.gitignore"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "comfy_cli/**"
+      - "tests/e2e/**"
+      - "tests/comfy_cli/command/test_jobs_pid_alive.py"
+      - "tests/conftest.py"
+      - "tests/comfy_cli/conftest.py"
+      - "tests/comfy_cli/jobs/test_jobs.py"
+      - ".github/workflows/build-and-test.yml"
+      - "!.coveragerc"
+      - "!.gitignore"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: "Run Tests on Multiple Platforms"
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONIOENCODING: "utf8"
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10"]
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python-version }}
+
+      # `--locked` fails the job if uv.lock has drifted from pyproject.toml, so test
+      # dependency versions can only change via a deliberate lockfile bump.
+      - name: Install Dependencies
+        run: uv sync --extra dev --locked
+
+      - name: Test CUDA auto-detection (skips if no GPU)
+        run: |
+          uv run --locked --extra dev pytest tests/comfy_cli/test_cuda_detect_real.py -v
+
+      - name: Test PID liveness probe
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          uv run --locked --extra dev pytest tests/comfy_cli/command/test_jobs_pid_alive.py -v
+
+      - name: Test Cloud job listing and watch errors
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: >-
+          uv run --locked --extra dev pytest -v
+          tests/comfy_cli/jobs/test_jobs.py::test_ls_cloud_not_signed_in_exits_nonzero
+          tests/comfy_cli/jobs/test_jobs.py::test_ls_cloud_preflight_exit_is_not_swallowed
+          tests/comfy_cli/jobs/test_jobs.py::test_ls_cloud_http_error_is_classified
+          tests/comfy_cli/jobs/test_jobs.py::test_ls_cloud_deeply_nested_forbidden_body
+          tests/comfy_cli/jobs/test_jobs.py::test_ls_cloud_non_json_200_is_classified
+          tests/comfy_cli/jobs/test_jobs.py::test_ls_cloud_invalid_job_data
+          tests/comfy_cli/jobs/test_jobs.py::test_ls_cloud_truncated_read
+          tests/comfy_cli/jobs/test_jobs.py::test_ls_cloud_session_expired
+          tests/comfy_cli/jobs/test_jobs.py::test_ls_cloud_deeply_nested_response
+          tests/comfy_cli/jobs/test_jobs.py::test_watch_cloud_failure_exits_before_showing_cached_rows
+
+      - name: Test model upload and resume
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          uv run --locked --extra dev pytest tests/comfy_cli/command/test_assets_library.py tests/comfy_cli/command/test_model_upload_resume.py
+
+      - name: Test storage daemon credentials, locations and grants
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          uv run --locked --extra dev pytest tests/comfy_cli/command/test_storage_daemon_credential.py tests/comfy_cli/command/test_storage_location.py tests/comfy_cli/command/test_storage_grant.py -v
+
+      - name: Test e2e
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          TEST_E2E: true
+        run: |
+          uv run --locked --extra dev pytest tests/e2e
+
+      - name: Test torch backend compilation
+        env:
+          TEST_TORCH_BACKEND: "true"
+        run: |
+          uv run --locked --extra dev pytest tests/uv/test_torch_backend_compile.py -xvs

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://comfy.org/schemas/build_release_show.json",
+  "title": "comfy build release show --json data payload",
+  "description": "One release's per-target build status, as returned by GET /v1/build-versions/{id}.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "id": {"type": "string"},
+    "release": {"type": "string", "pattern": "^release:.+", "description": "The release, as release:<id>."},
+    "build": {"type": ["string", "null"], "pattern": "^build:.+", "description": "Its Build, as build:<id>."},
+    "status": {"type": "string"},
+    "artifactCounts": {"type": "object", "additionalProperties": true}
+  }
+}

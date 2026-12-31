@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "comfy upload / comfy download",
+  "description": "Output schema for file transfer commands.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "uploads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "local_path": {"type": "string"},
+              "cloud_name": {"type": "string"},
+              "subfolder": {"type": "string"},
+              "type": {"type": "string"}
+            },
+            "required": ["local_path", "cloud_name"]
+          }
+        }
+      },
+      "required": ["uploads"]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "prompt_id": {"type": "string"},
+        "out_dir": {"type": "string"},
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {"type": "string"},
+              "path": {"type": "string"},
+              "size": {"type": "integer"},
+              "node_id": {"type": "string", "description": "id of the workflow node that produced this output (omitted when the job state has no final record to join against)"},
+              "item": {"type": "string", "description": "compose foreach item key this output belongs to (omitted without an item_map); item-mapped files are named <item>_<nnn>.<ext> with a per-item counter"}
+            },
+            "required": ["path"]
+          }
+        }
+      },
+      "required": ["prompt_id", "files"]
+    },
+    {
+      "type": "object",
+      "description": "comfy download --url-only: output URLs, nothing downloaded",
+      "properties": {
+        "prompt_id": {"type": "string"},
+        "urls": {"type": "array", "items": {"type": "string"}},
+        "urls_need_credential": {"type": "boolean", "description": "true when fetching a URL needs the caller's Cloud API key or sign-in (Cloud and deployment targets), so a tool without it gets 401; false for local ComfyUI"}
+      },
+      "required": ["prompt_id", "urls", "urls_need_credential"]
+    }
+  ]
+}

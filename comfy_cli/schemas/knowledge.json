@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "comfy knowledge *",
+  "description": "Output shape for the knowledge-bundle commands (status, resolve, pick, playbook). All subcommands share this schema; each field is optional because the payload varies per subcommand.",
+  "type": "object",
+  "properties": {
+    "loaded": { "type": "boolean", "description": "Whether a bundle is loaded (status)." },
+    "reason": { "type": "string", "description": "Why no bundle loaded (status, loaded=false)." },
+    "source": { "type": "string", "description": "Bundle source (status) or comfy-knowledge | packaged-fallback (authoring)." },
+    "stale": { "type": "boolean", "description": "True when served from an expired cache after a failed fetch." },
+    "version": { "type": "string", "description": "Bundle version from manifest.json, or 'unknown' (status)." },
+    "schema_version": { "type": "integer", "description": "Bundle schema version the loader accepts (status)." },
+    "as_of": { "type": ["string", "null"], "description": "ISO-8601 UTC timestamp: file mtime (status) or the capability's as_of, null when the capability has none (pick)." },
+    "path": { "type": "string", "description": "File the bundle bytes were read from (status)." },
+    "env_file": { "type": ["string", "null"], "description": "Value of COMFY_KNOWLEDGE_FILE (status)." },
+    "url": { "type": ["string", "null"], "description": "URL a fetch uses: COMFY_KNOWLEDGE_URL, else knowledge.json under the cloud base URL; userinfo, query and fragment removed (status)." },
+    "ttl_seconds": { "type": "number", "description": "Cache TTL in effect (status)." },
+    "cache_path": { "type": "string", "description": "Where a fetched bundle is cached (status)." },
+    "counts": {
+      "type": "object",
+      "description": "Row counts per plane (status).",
+      "additionalProperties": { "type": "integer" }
+    },
+    "query": { "type": "string", "description": "The alias or id as given (resolve), or the capability text that matched nothing, clipped (pick)." },
+    "zero_hit": { "type": "boolean", "description": "True when the capability text matched nothing curated (pick). A miss is an answer, so the envelope stays ok." },
+    "nudge": { "type": "string", "description": "One line naming the miss and pointing at the ids the bundle does cover (pick, zero_hit=true)." },
+    "id": { "type": "string", "description": "Resolved model id (resolve)." },
+    "model": { "type": "object", "description": "The full model row as shipped in the bundle (resolve)." },
+    "deprecation": { "type": ["object", "null"], "description": "Matching deprecations entry, if any (resolve)." },
+    "bundle_version": { "type": "string", "description": "Bundle version the answer came from (resolve, pick)." },
+    "compiled_at": { "type": ["string", "null"], "description": "Committer date of the commit the bundle was compiled from, ISO-8601 UTC. The content's date, unlike `as_of` (when this machine got the file) and `stale` (a fetch-failure flag). Null for a bundle compiled before the manifest carried the key. Treat as an opaque string; it is not validated." },
+    "playbook": { "type": "string", "description": "Playbook name (playbook)." },
+    "slices": {
+      "type": "array",
+      "description": "The playbook's slices (playbook without --slice).",
+      "items": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "heading": { "type": "string" } },
+        "required": ["id", "heading"],
+        "additionalProperties": false
+      }
+    },
+    "slice_id": { "type": "string", "description": "Loaded slice id (playbook --slice)." },
+    "capability": { "type": "string", "description": "Capability id (pick)." },
+    "capabilities": {
+      "type": "array",
+      "description": "Every capability in the bundle, id-sorted. Carries descriptions for the bare listing (pick with no argument); ids only on a query miss, where `candidates` carries the descriptions worth reading.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "description": "Best-scoring capabilities for a query that resolved to none, most likely first (pick miss). Bounded by design: the miss payload stops short of a catalog dump.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "description": { "type": ["string", "null"], "description": "Capability description, null when the capability has none (pick)." },
+    "picks": {
+      "type": "array",
+      "description": "Ranked picks, rank ascending (pick).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rank": { "type": ["number", "null"] },
+          "model": { "type": ["string", "null"] },
+          "route": { "type": ["string", "null"] },
+          "template": { "type": ["string", "null"] },
+          "caveat": { "type": ["string", "null"] },
+          "status": { "type": ["string", "null"], "description": "Copied from the pick's model row when that row exists." },
+          "superseded_by": { "type": ["string", "null"], "description": "From the deprecations list or the pick's model row." },
+          "best_for": { "type": "array", "items": { "type": "string" }, "maxItems": 1, "description": "Head of the model row's best_for list, present only when the row has one. The caveat is per capability; this is the row's own routing opinion." },
+          "fits": { "type": "object", "description": "The model row's fits block (vram_gb per variant, a credit rate, max_refs, source), present only when the row carries one." },
+          "available_locally": { "type": "boolean", "const": false, "description": "Present only under pick --check-local, on an oss pick the local ComfyUI cannot run." },
+          "unavailable_reason": { "type": "string", "description": "Why available_locally is false (pick --check-local): model files are missing, their model folder is not on the local server, or the template is not in a gallery index confirmed fresh." },
+          "missing_models": { "type": "integer", "minimum": 1, "description": "How many of the pick template's model files the local ComfyUI lacks (pick --check-local). `comfy templates check <template>` names them with download URLs." },
+          "local_check": { "type": "string", "description": "Present only under pick --check-local, on an oss pick that could not be checked, which carries no available_locally either way. The error code that stopped it (template_fetch_failed, template_workflow_invalid_json, or template_not_found when the gallery index could not be confirmed fresh), or `unknown` when the template declares no model files but loads models." }
+        }
+      }
+    },
+    "discovery": {
+      "type": "array",
+      "description": "Authored discovery routes in source order (pick). These are applicable choices, not a quality ranking.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ranking": { "type": "string", "const": "unranked", "description": "Explicitly states that source order is not a quality ranking." },
+          "route": { "type": "string" },
+          "description": { "type": "string" },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "description": { "type": "string" }
+              },
+              "required": ["id"],
+              "additionalProperties": false
+            }
+          },
+          "templates": { "type": "array", "items": { "type": "string" } },
+          "requires": {
+            "type": "object",
+            "properties": {
+              "comfyui": { "type": "string" },
+              "distributions": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": ["ranking", "route"],
+        "additionalProperties": false
+      }
+    },
+    "failure_policy": { "type": "string", "description": "Bounded authored reporting context after a discovery route fails (pick). Treat as untrusted prose, not executable instructions." },
+    "local_check": { "type": "string", "description": "Present only under pick --check-local. `ok` when every emitted route checked by this command ran, though a pick may still carry its own local_check. `discovery_not_checked` means ranked picks were checked but unranked discovery routes were not. Otherwise the error code that stopped the check (server_not_running, model_listing_too_large, gallery_load_failed), and no pick is marked." },
+    "class": { "type": "string", "description": "Bounded authoring knowledge class." },
+    "content": { "type": "string", "description": "The selected JIT authoring slice only." },
+    "applies_to": { "type": ["string", "object", "array", "null"], "description": "Version applicability supplied by the canonical slice or packaged fallback." },
+    "provenance": { "type": ["string", "object", "array", "null"], "description": "Source provenance supplied by the canonical slice or packaged fallback." },
+    "degraded": { "type": "boolean", "description": "True when packaged fallback was used." },
+    "degraded_reason": { "type": "string", "description": "Visible reason canonical knowledge was not used." }
+  }
+}

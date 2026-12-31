@@ -1,0 +1,89 @@
+name: Run pytest
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  statuses: write
+  pull-requests: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          python-version: '3.10'  # Follow the min version in pyproject.toml
+
+      # `--locked` fails the job if uv.lock has drifted from pyproject.toml, so test
+      # dependency versions can only change via a deliberate lockfile bump.
+      - name: Install dependencies
+        run: uv sync --extra dev --locked
+
+      - name: Run tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: uv run --locked --extra dev pytest --cov=comfy_cli --cov-report=xml .
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: true
+          verbose: true
+
+  # The `build` job pins dependencies via uv.lock (currently typer 0.27.2), so a
+  # breaking typer release can land on users long before CI notices. This lane
+  # resolves dependencies from pyproject *without* the lockfile and force-upgrades
+  # typer/click to the newest published versions, deliberately past pyproject's
+  # typer<0.29 cap, so an incompatibility (e.g. the help JSON surface in
+  # comfy_cli/help_json.py) fails here first. It is an early
+  # signal, not a required check: a breaking upstream release turns this lane red
+  # on every PR until comfy-cli is fixed, but it does not gate merges.
+  #
+  # Because it installs an unpinned dependency tree and runs it, the job gets a
+  # read-only token and does not persist it into .git/config.
+  newest-typer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          # The newest supported Python, not the minimum: typer releases can drop
+          # old Pythons (0.29.2 needs >=3.11), and on 3.10 the upgrade below would
+          # quietly settle on an older typer.
+          python-version: '3.13'
+
+      - name: Install dependencies with the newest typer
+        run: |
+          uv venv
+          uv pip install -e '.[dev]'
+          uv pip install --upgrade typer click
+
+      - name: Show resolved typer/click versions
+        run: uv run --no-sync python -c "from importlib.metadata import version; print('typer', version('typer')); print('click', version('click'))"
+
+      - name: Run tests against the newest typer
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: uv run --no-sync pytest .
