@@ -1,11 +1,13 @@
-# comfy-cli: A Command Line Tool for ComfyUI
+# Comfy-Cli-Plus
 
-[![Run pytest](https://github.com/Comfy-Org/comfy-cli/actions/workflows/pytest.yml/badge.svg)](https://github.com/Comfy-Org/comfy-cli/actions/workflows/pytest.yml)
-[![codecov](https://codecov.io/github/Comfy-Org/comfy-cli/graph/badge.svg?token=S64WJWD2ZX)](https://codecov.io/github/Comfy-Org/comfy-cli)
-[![PyPI](https://img.shields.io/pypi/v/comfy-cli.svg)](https://pypi.org/project/comfy-cli/)
-[![Downloads](https://static.pepy.tech/badge/comfy-cli/month)](https://pepy.tech/project/comfy-cli)
-[![Python](https://img.shields.io/pypi/pyversions/comfy-cli)](https://pypi.org/project/comfy-cli/)
-[![License](https://img.shields.io/pypi/l/comfy-cli)](https://github.com/Comfy-Org/comfy-cli/blob/main/LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](#prerequisites)
+[![Upstream: Comfy-Org/comfy-cli](https://img.shields.io/badge/upstream-Comfy--Org%2Fcomfy--cli-lightgrey.svg)](https://github.com/Comfy-Org/comfy-cli)
+
+> **Unofficial enhanced edition / 非官方优化增强版**
+> Comfy-Cli-Plus is a community derivative of [Comfy-Org/comfy-cli](https://github.com/Comfy-Org/comfy-cli) (GPL-3.0) and is **not affiliated with or endorsed by Comfy Org**.
+> 本仓库基于官方 `comfy-cli` 进行优化增强，与 Comfy Org 无关联、未获其背书。
+> Baseline and sync workflow: [UPSTREAM.md](UPSTREAM.md), [docs/upstream-sync.md](docs/upstream-sync.md).
 
 comfy-cli is a command-line tool for installing, running, and extending
 [ComfyUI](https://github.com/comfyanonymous/ComfyUI) — the open-source
@@ -14,7 +16,7 @@ workflows, and call hosted partner image models, all from your terminal.
 
 ## Demo
 
-<img src="https://github.com/yoland68/comfy-cli/raw/main/assets/comfy-demo.gif" width="400" alt="Comfy Command Demo">
+<img src="assets/comfy-demo.gif" width="400" alt="Comfy Command Demo">
 
 ## Features
 
@@ -30,14 +32,79 @@ workflows, and call hosted partner image models, all from your terminal.
 - 🤖 Agent-friendly: every command emits structured `--json` envelopes
 - 📚 Bundled skills teach Claude / Cursor to drive comfy natively
 
-## Quick Start
+## Prerequisites
 
-```bash
-pip install comfy-cli
-comfy setup
-```
+| Requirement | Needed for | Notes |
+| --- | --- | --- |
+| **Python 3.10+** | CLI and ComfyUI | `requires-python = ">=3.10"`; upstream CI exercises 3.10, 3.12 and 3.13 |
+| **Git** | `comfy install`, `comfy update`, node management | `comfy install` clones ComfyUI and ComfyUI-Manager, so a `git` executable must be on `PATH`. Installing the CLI itself does not need it |
+| **GPU + driver** | Local generation | NVIDIA is the default; AMD: `--amd`, Apple Silicon: `--m-series`, CPU-only: `--cpu` (works, just slow). Comfy Cloud needs no GPU |
+| **Disk space** | ComfyUI + PyTorch + models | Leave 8–10 GB+ for a fresh `comfy install` (PyTorch/CUDA wheels dominate), plus 2–7 GB per SD1.5-class checkpoint; SDXL/Flux models are much larger |
+| **Network** | Install and downloads | GitHub (ComfyUI, ComfyUI-Manager), PyPI and `download.pytorch.org` (Python/PyTorch wheels), Hugging Face / CivitAI (models), Comfy Registry (custom nodes) |
+| **Node.js + npm** | `comfy launch --frontend-pr` only | Needed to build frontend PRs from source; regular installs and launches do not need it |
 
-`comfy setup` walks you through everything — local or cloud routing, authentication, and agent skill installation — in one interactive wizard. Pass `-y` for non-interactive (CI/scripted) installs.
+## What gets installed (CLI vs ComfyUI environment)
+
+Installing comfy-cli does **not** install ComfyUI, PyTorch, or any model. There are three separate layers:
+
+| Layer | Installed by | Size | Contains |
+| --- | --- | --- | --- |
+| 1. The CLI | `pip install -e .` from this repo | tens of MB | the `comfy` command and its Python dependencies (typer, httpx, rich, uv, …) |
+| 2. The ComfyUI environment | `comfy install` | a few GB | ComfyUI core, ComfyUI-Manager, PyTorch/CUDA wheels and ComfyUI's `requirements.txt` |
+| 3. Models | `comfy model download` or manual copy | GBs | checkpoints, LoRAs, VAEs — **never downloaded automatically** |
+
+With only layer 1 installed, `comfy` can drive an existing ComfyUI server or Comfy Cloud; local generation needs all three.
+
+## Quick Start: from zero to your first local image
+
+A fresh machine (NVIDIA GPU assumed) to a generated image, using this repository. Read [Prerequisites](#prerequisites) and [What gets installed](#what-gets-installed-cli-vs-comfyui-environment) first.
+
+1. **Install this repository's CLI inside a virtual environment**
+
+   ```powershell
+   git clone https://github.com/ReSerendipity/Comfy-Cli-Plus.git
+   cd Comfy-Cli-Plus
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1          # macOS / Linux: source .venv/bin/activate
+   pip install -e .
+   comfy --version
+   ```
+
+   Without cloning: `pip install git+https://github.com/ReSerendipity/Comfy-Cli-Plus.git` (non-editable). Keep the virtual environment active for the next step.
+
+2. **Install ComfyUI + ComfyUI-Manager + PyTorch (a few GB)**
+
+   ```bash
+   comfy install --fast-deps
+   ```
+
+   Defaults to `<HOME>/comfy/ComfyUI` (Windows: `C:\Users\<you>\comfy\ComfyUI`). Choose another location with `comfy --workspace=D:\comfy install --fast-deps`; non-NVIDIA machines add `--amd`, `--m-series`, or `--cpu`.
+
+3. **Put at least one checkpoint in place (never downloaded for you)**
+
+   ```bash
+   comfy model download --url <checkpoint-url> --type checkpoints
+   ```
+
+   `comfy run --prompt` uses the bundled SD1.5 text2img graph, which prefers `v1-5-pruned-emaonly-fp16.safetensors`; if it is missing, comfy-cli substitutes an installed checkpoint and reports which one. Pin a specific file with `--set checkpoint=<name>`.
+
+4. **Start the local server**
+
+   ```bash
+   comfy launch --background
+   comfy env                       # "Comfy Server Running" on 8188
+   ```
+
+5. **Generate an image and fetch it**
+
+   ```bash
+   comfy run --prompt "a cute cat sitting on a sofa, soft light" --wait
+   comfy download <prompt_id> -o ./outputs
+   ```
+
+   Or run your own workflow JSON (UI-exported or API format): `comfy run --workflow my_workflow.json --wait`. Outputs also stay in `<workspace>/ComfyUI/output`.
+
+Prefer a wizard? `comfy setup` walks through local or cloud routing, authentication, and agent skill installation (pass `-y` for non-interactive / CI use). No local GPU? See [Run a workflow in the cloud](#run-a-workflow-in-the-cloud).
 
 ## Run a workflow in the cloud
 
@@ -56,13 +123,27 @@ comfy download <prompt_id> --where cloud -o ./outputs    # save the results loca
 
 ## Installation
 
-1. (Recommended) Activate a virtual environment ([venv](https://docs.python.org/3/library/venv.html) or [conda](https://conda.io/projects/conda/en/latest/user-guide/getting-started.html)).
+This repository is **not published on PyPI** — `pip install comfy-cli` installs the upstream package from PyPI, not Comfy-Cli-Plus.
 
-2. Install with `pip` (requires Python 3.10+):
+1. (Recommended) Activate a virtual environment ([venv](https://docs.python.org/3/library/venv.html) or [conda](https://conda.io/projects/conda/en/latest/user-guide/getting-started.html)). Keep it active: `comfy install` installs ComfyUI's dependencies into the active environment.
+
+2. Install from this repository (requires Python 3.10+):
+
+   Editable — a git checkout whose changes take effect on the next `comfy` call:
 
    ```bash
-   pip install comfy-cli
+   git clone https://github.com/ReSerendipity/Comfy-Cli-Plus.git
+   cd Comfy-Cli-Plus
+   pip install -e .
    ```
+
+   Straight from GitHub, without cloning:
+
+   ```bash
+   pip install git+https://github.com/ReSerendipity/Comfy-Cli-Plus.git
+   ```
+
+   Isolated tool installs work too: `pipx install git+https://github.com/ReSerendipity/Comfy-Cli-Plus.git` or `uv tool install --editable .`.
 
 ### Shell Autocomplete
 
@@ -108,10 +189,11 @@ dependencies using the following precedence:
 1. An **active virtualenv or conda** environment (`VIRTUAL_ENV` / `CONDA_PREFIX`) is used as-is.
 2. An **existing `.venv` or `venv`** directory inside the workspace is reused.
 3. Otherwise the choice depends on how comfy-cli was installed:
-   - **`pip install comfy-cli`** (global / system Python): dependencies go
-     directly into the same Python environment. This is the typical Docker setup.
-   - **`pipx install comfy-cli`** or **`uv tool install comfy-cli`** (isolated
-     tool environment): a `.venv` is created inside the ComfyUI workspace.
+   - **Global / system Python install** (e.g. `pip install -e .` into the system
+     interpreter, or `pip install comfy-cli`): dependencies go directly into the
+     same Python environment. This is the typical Docker setup.
+   - **Isolated tool environment** (`pipx install …`, `uv tool install …` of
+     this repository): a `.venv` is created inside the ComfyUI workspace.
      Use `comfy launch` to start ComfyUI with the correct Python.
 
 ### Updating ComfyUI
@@ -504,7 +586,7 @@ Notes:
 - Save the full target with `comfy set-default --where deployment:<id>`, `comfy setup --where deployment:<id>`, or `comfy project init --where deployment:<id>`. The project’s `defaults.where` takes precedence over the user’s `where_default`. A flag or `COMFY_WHERE` overrides either.
 - For deployment targets, schema-based workflow edits, template checks and model listings use the Release catalogue. Library and saved workflow commands use the deployment’s Cloud workspace and report its ID and the account ID. `comfy logs --where deployment:<id>` reads the captured ComfyUI log.
 - Add `--wait` to `comfy run` to block until the job completes instead of returning immediately.
-- `comfy run --prompt "<text>"` (no `--workflow`) runs a bundled default text2img graph. **That graph loads the SD1.5 checkpoint `v1-5-pruned-emaonly.ckpt`, which comfy-cli does not download for you** — install it into `models/checkpoints`, or point the graph at a checkpoint you do have with `comfy run --prompt "…" --set checkpoint=<name>`. The same applies on cloud, where the checkpoint must exist in your cloud assets.
+- `comfy run --prompt "<text>"` (no `--workflow`) runs a bundled default text2img graph. **That graph prefers the SD1.5 checkpoint `v1-5-pruned-emaonly-fp16.safetensors`, which comfy-cli does not download for you** — if it is missing, an already-installed checkpoint is substituted and reported. Install checkpoints into `models/checkpoints` and pin one with `comfy run --prompt "…" --set checkpoint=<name>`. The same applies on cloud, where the checkpoint must exist in your cloud assets.
 - `comfy download` also reads a `prompt_id` from piped stdin, so `comfy run ... --where cloud | comfy download --where cloud` works.
 - Models and custom nodes must exist on the cloud side. `comfy models search --where cloud` lists the cloud asset catalog, and `comfy nodes ls --where cloud` lists the node classes cloud can run.
 - `comfy run` against a ComfyUI on this machine, signed in with `comfy cloud login`, gives ComfyUI a partner-node token when Comfy Cloud allows comfy-cli to mint one, and ComfyUI 0.43.0 or later renews it during a long run. Otherwise the run gets the sign-in token as before, refreshed when possible; it lasts fifteen minutes and is not renewed, so a longer run can still stop. After a refused or failed mint, comfy-cli asks again only after 10 minutes, or after a new `comfy cloud login`. `comfy cloud logout` revokes every partner-node session of the sign-in, which also ends token renewal for Cloud jobs submitted with it; a new `comfy cloud login` revokes only the cached token.
@@ -741,20 +823,21 @@ Check out the usage here: [Mixpanel Board](https://mixpanel.com/p/13hGfPfEPdRkjP
 
 ## Contributing
 
-We welcome contributions to comfy-cli! For ideas, suggestions, or bug reports,
-open an issue at [Comfy-Org/comfy-cli](https://github.com/Comfy-Org/comfy-cli/issues).
-For code changes, fork the repo and open a pull request.
+Contributions to Comfy-Cli-Plus are welcome: open an issue or a pull request at
+[ReSerendipity/Comfy-Cli-Plus](https://github.com/ReSerendipity/Comfy-Cli-Plus/issues).
+Changes that are not specific to this edition are best sent upstream to
+[Comfy-Org/comfy-cli](https://github.com/Comfy-Org/comfy-cli).
 
-See [CONTRIBUTING.md](/CONTRIBUTING.md) for setup, the checks CI enforces,
+See [CONTRIBUTING.md](/CONTRIBUTING.md) for development setup, the checks CI enforces,
 and PR conventions. Notable changes are recorded in [CHANGELOG.md](/CHANGELOG.md).
 
 ## License
 
-Released under the [GNU General Public License v3.0](https://github.com/Comfy-Org/comfy-cli/blob/main/LICENSE).
+Released under the [GNU General Public License v3.0](LICENSE) — the same license as upstream `Comfy-Org/comfy-cli`.
 
 ## Support
 
-Questions or issues? [Open an issue](https://github.com/Comfy-Org/comfy-cli/issues)
-or reach us on [Discord](https://discord.com/invite/comfyorg).
+Questions or issues about Comfy-Cli-Plus? [Open an issue](https://github.com/ReSerendipity/Comfy-Cli-Plus/issues).
+If a problem also reproduces with upstream comfy-cli, report it at [Comfy-Org/comfy-cli](https://github.com/Comfy-Org/comfy-cli/issues) or reach Comfy on [Discord](https://discord.com/invite/comfyorg).
 
 Happy diffusing with ComfyUI and comfy-cli! 🎉
