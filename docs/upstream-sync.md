@@ -49,6 +49,7 @@ git push origin main
   测试 `tests/scripts/test_cla_allowlist.py` 只针对已删除的 `cla.yml`，已一并删除；若上游修改了其中某个文件或测试，merge 会报 modify/delete 冲突（或把文件重新加回来）：保持删除即可，`git rm <file>` 后继续提交。
 - **`.github/workflows/pytest.yml` 有本地改写**：权限收窄为 `contents: read`，去掉 Codecov 上传步骤；上游改到同一文件时手工合并，保持这两点。
 - **`CONTRIBUTING.md` 有本地改写**：去掉 CLA 签名要求与 Codecov 上传说明，`Cutting a release` 改为本仓库不发布 PyPI、无自动发布流程的说明。
+- **`.github/dependabot.yml` 有本地改写**：删掉提及已删除 workflow 的注释；忽略 `Comfy-Org/github-workflows` 的规则保留（`agents-md-integrity.yml` 仍成对钉住 `uses:` 与 `workflows_ref:`，不能让 Dependabot 只改一处）。
 - **本仓库新增**：`docs/upstream-sync.md`、`docs/troubleshooting.md`、`comfy_cli/command/doctor.py`、`comfy_cli/schemas/doctor.json`、`tests/comfy_cli/command/test_doctor.py` 及对应的 `README.md` 章节与 changelog fragment。
 - **`README.md` 有本地改写**（非官方声明、Prerequisites、Quick Start 等）：上游改到同一区域时按语义手工合并。
 
