@@ -2565,6 +2565,14 @@ REGISTRY: tuple[ErrorCode, ...] = (
         "`comfy storage location remove` needs confirmation, and nothing could answer the prompt. Nothing was sent.",
         "pass --yes to remove without prompting",
     ),
+    # --- comfy doctor ---------------------------------------------------------
+    ErrorCode(
+        "doctor_checks_failed",
+        "`comfy doctor` found at least one required preflight check failing, so this machine is not ready to install "
+        "or run ComfyUI locally yet. The same envelope's `data.checks` lists every check with its `fix` hint. Nothing "
+        "was changed.",
+        "fix every check whose status is `fail` (its `fix` field says how), then run `comfy doctor` again",
+    ),
 )
 
 

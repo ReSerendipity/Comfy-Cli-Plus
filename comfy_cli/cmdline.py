@@ -3337,6 +3337,11 @@ def standalone(
 # `comfy --help` lists them in (after the commands defined above), so a new
 # entry goes where it should appear, not at the end.
 _RootGroup.lazy_subcommands = {
+    "doctor": LazyCommand(
+        "comfy_cli.command.doctor",
+        attr="doctor_cmd",
+        help="Check local prerequisites: Python, Git, GPU, disk, network, workspace, checkpoints and server.",
+    ),
     # `generate` registers itself (its command is a closure); see register_with.
     "generate": LazyCommand("comfy_cli.command.generate", register="register_with"),
     "run-template": LazyCommand(

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://comfy.org/schemas/doctor.json",
+  "title": "comfy doctor --json data payload",
+  "type": "object",
+  "required": ["checks", "summary", "ready"],
+  "additionalProperties": true,
+  "properties": {
+    "checks": {
+      "type": "array",
+      "description": "One row per preflight check, in display order.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "status", "detail"],
+        "properties": {
+          "id": {"type": "string", "description": "Stable check id: python, git, gpu, disk, network, workspace, checkpoint, server."},
+          "title": {"type": "string"},
+          "status": {"enum": ["ok", "warn", "fail", "skip"]},
+          "detail": {"type": "string", "description": "Evidence observed for this check."},
+          "fix": {"type": ["string", "null"], "description": "One actionable next step when status is warn or fail."}
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["ok", "warn", "fail", "skip"],
+      "properties": {
+        "ok": {"type": "integer", "minimum": 0},
+        "warn": {"type": "integer", "minimum": 0},
+        "fail": {"type": "integer", "minimum": 0},
+        "skip": {"type": "integer", "minimum": 0}
+      }
+    },
+    "ready": {"type": "boolean", "description": "True when no check failed (warnings allowed)."}
+  }
+}

@@ -84,6 +84,7 @@ comfy deploy status
 comfy deploy stop
 comfy deploy up
 comfy discover
+comfy doctor
 comfy download
 comfy env
 comfy extension

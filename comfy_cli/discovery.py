@@ -22,6 +22,7 @@ from comfy_cli.output.renderer import ENVELOPE_SCHEMA, EVENT_SCHEMA
 # commands that already emit structured output. New commands should register
 # here as they migrate.
 COMMAND_SCHEMAS: dict[str, str] = {
+    "comfy doctor": "doctor",
     "comfy env": "env",
     "comfy which": "which",
     "comfy run": "run",
