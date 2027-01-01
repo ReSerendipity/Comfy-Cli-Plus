@@ -25,6 +25,7 @@ workflows, and call hosted partner image models, all from your terminal.
 - 🔧 Custom node management — install, update, snapshot, bisect
 - 📦 Fast dependency resolution with `uv` (`--fast-deps`, `--uv-compile`)
 - 🗄️ Model downloads from CivitAI, Hugging Face, and direct URLs
+- 🩺 `comfy doctor` — read-only preflight check for Python, Git, GPU, disk, network, workspace, checkpoints and the local server
 - 🎬 Run workflows against a local ComfyUI server, including auto-conversion of UI-format JSON
 - 🧪 Test ComfyUI and frontend pull requests with one flag
 - 💻 Cross-platform: Windows, macOS, Linux
@@ -42,6 +43,8 @@ workflows, and call hosted partner image models, all from your terminal.
 | **Disk space** | ComfyUI + PyTorch + models | Leave 8–10 GB+ for a fresh `comfy install` (PyTorch/CUDA wheels dominate), plus 2–7 GB per SD1.5-class checkpoint; SDXL/Flux models are much larger |
 | **Network** | Install and downloads | GitHub (ComfyUI, ComfyUI-Manager), PyPI and `download.pytorch.org` (Python/PyTorch wheels), Hugging Face / CivitAI (models), Comfy Registry (custom nodes) |
 | **Node.js + npm** | `comfy launch --frontend-pr` only | Needed to build frontend PRs from source; regular installs and launches do not need it |
+
+Not sure your machine meets these? After installing the CLI, `comfy doctor` checks every row above (plus workspace, checkpoints and server) and prints a fix hint for anything missing — see [Checking your setup with `comfy doctor`](#checking-your-setup-with-comfy-doctor).
 
 ## What gets installed (CLI vs ComfyUI environment)
 
@@ -71,6 +74,8 @@ A fresh machine (NVIDIA GPU assumed) to a generated image, using this repository
    ```
 
    Without cloning: `pip install git+https://github.com/ReSerendipity/Comfy-Cli-Plus.git` (non-editable). Keep the virtual environment active for the next step.
+
+   Check the machine before downloading anything: `comfy doctor` verifies the [Prerequisites](#prerequisites) (add `--skip-network` when offline) and prints a fix hint for each missing piece — see [Checking your setup with `comfy doctor`](#checking-your-setup-with-comfy-doctor).
 
 2. **Install ComfyUI + ComfyUI-Manager + PyTorch (a few GB)**
 
@@ -105,6 +110,31 @@ A fresh machine (NVIDIA GPU assumed) to a generated image, using this repository
    Or run your own workflow JSON (UI-exported or API format): `comfy run --workflow my_workflow.json --wait`. Outputs also stay in `<workspace>/ComfyUI/output`.
 
 Prefer a wizard? `comfy setup` walks through local or cloud routing, authentication, and agent skill installation (pass `-y` for non-interactive / CI use). No local GPU? See [Run a workflow in the cloud](#run-a-workflow-in-the-cloud).
+
+## Checking your setup with `comfy doctor`
+
+`comfy doctor` checks a machine against the [Prerequisites](#prerequisites) table and the local ComfyUI setup. It is **read-only** — it downloads, installs and changes nothing — and is useful before `comfy install` (so a missing Git, missing GPU driver or unreachable host is caught before a multi-GB download) and whenever a command fails.
+
+```bash
+comfy doctor                  # table of checks + one fix hint per warning/failure
+comfy doctor --skip-network   # offline: skip the reachability probes
+comfy --json doctor           # envelope/1: data.checks[], data.summary, data.ready
+```
+
+| Check | Good looks like | Otherwise |
+| --- | --- | --- |
+| Python | 3.10–3.13 inside an activated virtual environment | below 3.10 is `fail`; a system interpreter or a version newer than 3.13 is a `warn` |
+| Git | `git` on `PATH` and runnable | `fail` — `comfy install` / updates cannot clone ComfyUI or ComfyUI-Manager |
+| GPU | GPU listed with VRAM (NVIDIA also shows the CUDA driver) | `warn` — use `--cpu` or `--where cloud` |
+| Disk | ≥ 8 GB free at the workspace drive (or home directory) | below 8 GB is `fail`, below 15 GB is `warn` |
+| Network | GitHub, PyPI and download.pytorch.org reachable; Hugging Face and the Comfy Registry optional | a required host down is `fail`; only an optional host down is `warn` |
+| ComfyUI workspace | the selected workspace directory exists | `warn` — nothing installed yet, or fix the path with `comfy set-default` |
+| Checkpoint | at least one model file in `models/checkpoints` | `warn` — `comfy run --prompt` has no checkpoint to load |
+| ComfyUI server | the local server answers on its port | `warn` — start it with `comfy launch --background` |
+
+Warnings say the setup still works (exit code `0`). Any failed check exits `1`; with `--json` the envelope is `ok: false` with `error.code: "doctor_checks_failed"` and still carries every check in `data.checks` (see `comfy --json discover` for the schema). Fix the hints printed under the table and run `comfy doctor` again.
+
+By symptom (install failures, proxies and mirrors, all-in-one bundles, checkpoints, OOM, updates), see [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Run a workflow in the cloud
 
@@ -837,7 +867,7 @@ Released under the [GNU General Public License v3.0](LICENSE) — the same licen
 
 ## Support
 
-Questions or issues about Comfy-Cli-Plus? [Open an issue](https://github.com/ReSerendipity/Comfy-Cli-Plus/issues).
+Questions or issues about Comfy-Cli-Plus? Start with [docs/troubleshooting.md](docs/troubleshooting.md) and `comfy doctor`, then [open an issue](https://github.com/ReSerendipity/Comfy-Cli-Plus/issues).
 If a problem also reproduces with upstream comfy-cli, report it at [Comfy-Org/comfy-cli](https://github.com/Comfy-Org/comfy-cli/issues) or reach Comfy on [Discord](https://discord.com/invite/comfyorg).
 
 Happy diffusing with ComfyUI and comfy-cli! 🎉

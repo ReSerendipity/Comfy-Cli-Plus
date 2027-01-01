@@ -35,7 +35,8 @@ git push origin main
 
 上游后续改到下面这些文件时可能产生冲突，按本地决策保留，不要被上游改动带回去：
 
-- **已删除的上游 CI 工作流**（组织专用，或依赖本仓库不存在的 secrets / 自托管 runner）：
+- **已删除的上游 CI 配置**（组织专用、依赖本仓库不存在的 secrets / 自托管 runner，或指向本仓库没有的 Codecov 项目）：
+  - `.github/codecov.yml`
   - `.github/workflows/cla.yml`
   - `.github/workflows/ci-cursor-review.yml`
   - `.github/workflows/detect-unreviewed-merge.yml`
@@ -45,8 +46,10 @@ git push origin main
   - `.github/workflows/refresh-cql-catalogs.yml`
   - `.github/workflows/run-on-gpu.yml`
 
-  若上游修改了其中某个文件，merge 会报 modify/delete 冲突（或把文件重新加回来）：保持删除即可，`git rm <file>` 后继续提交。
-- **本仓库新增**：`docs/upstream-sync.md`、`docs/troubleshooting.md`、`comfy_cli/command/doctor.py`、`comfy_cli/schemas/doctor.json` 及对应的测试与 `README.md` 章节。
+  测试 `tests/scripts/test_cla_allowlist.py` 只针对已删除的 `cla.yml`，已一并删除；若上游修改了其中某个文件或测试，merge 会报 modify/delete 冲突（或把文件重新加回来）：保持删除即可，`git rm <file>` 后继续提交。
+- **`.github/workflows/pytest.yml` 有本地改写**：权限收窄为 `contents: read`，去掉 Codecov 上传步骤；上游改到同一文件时手工合并，保持这两点。
+- **`CONTRIBUTING.md` 有本地改写**：去掉 CLA 签名要求与 Codecov 上传说明，`Cutting a release` 改为本仓库不发布 PyPI、无自动发布流程的说明。
+- **本仓库新增**：`docs/upstream-sync.md`、`docs/troubleshooting.md`、`comfy_cli/command/doctor.py`、`comfy_cli/schemas/doctor.json`、`tests/comfy_cli/command/test_doctor.py` 及对应的 `README.md` 章节与 changelog fragment。
 - **`README.md` 有本地改写**（非官方声明、Prerequisites、Quick Start 等）：上游改到同一区域时按语义手工合并。
 
 ## 自检
