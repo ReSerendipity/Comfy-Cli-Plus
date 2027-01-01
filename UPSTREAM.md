@@ -6,8 +6,8 @@ Comfy-Cli-Plus is an unofficial enhanced edition of Comfy-Org/comfy-cli (GPL-3.0
 | 项目 / Field | 值 / Value |
 | --- | --- |
 | Upstream repository | https://github.com/Comfy-Org/comfy-cli |
-| Baseline commit | `e4cfa6dc555e5bfe0420a2feaa6766f6ea2c7e19` |
-| Baseline tag | `v1.33.0-44-ge4cfa6dc` |
+| Baseline commit | `768ed38ce3d4b8b8135c2381d8abdbf7a382a492` |
+| Baseline tag | `v1.33.0-55-g768ed38c` |
 | Baseline date | 2026-12-31 |
 | License | GPL-3.0，见仓库根目录 `LICENSE` |
 

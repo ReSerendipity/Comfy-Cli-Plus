@@ -25,6 +25,13 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+CLOUD_401_HINT = (
+    "Comfy Cloud rejected the credential: if COMFY_CLOUD_AUTH_TOKEN or COMFY_CLOUD_API_KEY is set, replace or "
+    "unset it (either outranks a stored sign-in, so `comfy cloud login` cannot fix it); otherwise replace a "
+    "stored API key with `comfy cloud set-key --key <KEY>` or run `comfy cloud login`"
+)
+
+
 CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
@@ -286,7 +293,9 @@ REGISTRY: tuple[ErrorCode, ...] = (
         "is returned as a normal result instead. When a matching file exists but that pair does not hold — "
         "the record is non-terminal, or `/queue` and `/history` did not answer — `details` carries "
         "`last_known_status`, `submitted_at`, `updated_at`, `workflow`, and `server_confirmed_no_record` "
-        "(false means the absence is unverified, so it is not the job's outcome).",
+        "(false means the absence is unverified, so it is not the job's outcome). `comfy jobs wait` raises it "
+        "when an id is disowned (local: /queue and /history answered without it twice at least one second apart and no state file "
+        "tracks it; cloud: 404 for 60s with no Cloud receipt); `details` is the wait summary, whose rows say `not_found`.",
         "`comfy jobs ls` to find a valid prompt_id",
     ),
     ErrorCode(
@@ -437,8 +446,9 @@ REGISTRY: tuple[ErrorCode, ...] = (
     ),
     ErrorCode(
         "cloud_unauthorized",
-        "Cloud rejected the bearer token (missing / expired / invalid).",
-        "run `comfy cloud login`",
+        "Cloud rejected the bearer token or API key (missing / expired / invalid / revoked). A rejected "
+        "`COMFY_CLOUD_API_KEY` or stored key gets it too, not `cloud_http_error`.",
+        CLOUD_401_HINT,
     ),
     ErrorCode(
         "cloud_http_error",
@@ -570,6 +580,12 @@ REGISTRY: tuple[ErrorCode, ...] = (
         "folder_not_found",
         "Cloud or local server returned 404 for the requested model folder.",
         "list available folders via `comfy models list-folders`",
+    ),
+    ErrorCode(
+        "external_search_failed",
+        "`comfy models search --source civitai|hf|external` reached none of the requested public sources; "
+        "`message` names each source's error.",
+        "check network access to civitai.com / huggingface.co, or retry with one --source",
     ),
     ErrorCode(
         "model_not_found",

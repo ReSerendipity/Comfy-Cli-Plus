@@ -54,6 +54,7 @@ from comfy_cli.command.run.watcher import _tail_state_file as _tail_state_file
 # Re-exports — names patched by tests live at this namespace.
 from comfy_cli.credentials import resolve_partner_credential as _resolve_partner_credential
 from comfy_cli.env_checker import check_comfy_server_running
+from comfy_cli.local_address import local_base_url
 from comfy_cli.output import get_renderer
 from comfy_cli.output import rprint as pprint
 from comfy_cli.output.sanitize import sanitize_markup
@@ -544,6 +545,7 @@ def execute(
                 where="local",
                 host=host,
                 port=port,
+                base_url=local_base_url(host, port),
                 client_id_borrowed=execution.borrowed_client_id,
             )
             wait_state.item_map = (compose_meta or {}).get("items")
@@ -629,6 +631,7 @@ def execute(
                 compose_meta=compose_meta,
                 host=host,
                 port=port,
+                base_url=local_base_url(host, port),
                 client_id_borrowed=execution.borrowed_client_id,
             )
             # No record means nothing for a watcher to update: `_watch-job`
@@ -1340,6 +1343,7 @@ def execute_cloud(
     from comfy_cli.comfy_client import Client, CloudProjectRefused, HTTPError, Unauthenticated, _group_outputs
     from comfy_cli.command._cloud_errors import (
         cloud_project_refused_error,
+        cloud_unauthorized_error,
         emit_status_error,
         free_tier_refusal,
         insufficient_scope_error,
@@ -1748,6 +1752,11 @@ def execute_cloud(
                     {"status": e.status, "prompt_id": submit.prompt_id},
                     submitted_prompt_id=submit.prompt_id,
                 )
+            elif e.status == 401 and target.is_cloud:
+                # The server accepted the job. Keep it pollable after the user fixes the credential.
+                state.error = cloud_unauthorized_error(
+                    {"status": 401, "prompt_id": submit.prompt_id}, next_step=follow_up
+                )
             elif e.status == 429:
                 # Throttled polling says nothing about the job, which was
                 # accepted and may still be running. Leave the record
@@ -1799,6 +1808,7 @@ def execute_cloud(
                 hint=None,
                 details={"status": e.status, "prompt_id": submit.prompt_id},
                 rate_limited_next_step=follow_up,
+                unauthorized_next_step=follow_up,
                 scope_body=e.body,
                 www_authenticate=getattr(e, "www_authenticate", None),
                 is_cloud=target.is_cloud,

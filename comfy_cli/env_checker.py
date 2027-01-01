@@ -94,12 +94,18 @@ def _unbracket_host(host: str) -> str:
     return host
 
 
-def check_comfy_server_running(port=8188, host="localhost", timeout: float = 5.0):
+def check_comfy_server_running(port=8188, host="localhost", timeout: float = 5.0, *, plain: bool = False):
     """
     Checks if the Comfy server is running by making a GET request to the /history endpoint.
 
     `timeout` bounds the probe so a TCP-reachable but unresponsive server
     (e.g., stuck in a CUDA kernel) doesn't hang the caller.
+
+    `plain` probes ``http://host:port`` at the root, ignoring ``COMFY_LOCAL_URL``'s
+    scheme and path prefix. Use it to ask whether a ComfyUI on this machine
+    already holds a port (``comfy launch``): a host-only or same-address
+    ``COMFY_LOCAL_URL`` would otherwise send https or a prefixed path to a plain
+    server, fail, and report the port free.
 
     Returns:
         bool: True if the Comfy server is running, False otherwise.
@@ -109,7 +115,10 @@ def check_comfy_server_running(port=8188, host="localhost", timeout: float = 5.0
     import requests
 
     try:
-        response = requests.get(f"http://{_bracket_host(host)}:{port}/history", timeout=timeout)
+        from comfy_cli.local_address import local_base_url
+
+        base = f"http://{_bracket_host(host)}:{port}" if plain else local_base_url(host, port)
+        response = requests.get(f"{base}/history", timeout=timeout)
         return response.status_code == 200
     except requests.exceptions.RequestException:
         return False
@@ -128,8 +137,10 @@ def _resolved_local_address() -> tuple[str, int]:
 
 
 def _display_url(host: str, port: int) -> str:
-    """``http://host:port`` with IPv6 literals bracketed for a valid URL."""
-    return f"http://{_bracket_host(host)}:{port}"
+    """The local base URL with IPv6 literals bracketed (keeps COMFY_LOCAL_URL's scheme and prefix)."""
+    from comfy_cli.local_address import local_base_url
+
+    return local_base_url(host, port)
 
 
 @singleton
