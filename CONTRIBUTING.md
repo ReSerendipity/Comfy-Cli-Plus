@@ -32,13 +32,14 @@ Changes under `comfy_cli/**` or `tests/e2e/**` additionally trigger
 [`build-and-test.yml`](.github/workflows/build-and-test.yml), which runs the E2E
 and platform tests on Linux, Windows, and macOS.
 
-Coverage is reported to Codecov, so new code should come with tests.
+New code should come with tests: CI runs `pytest --cov=comfy_cli .` and the
+coverage report stays in the job log (Comfy-Cli-Plus does not upload to Codecov).
 
 ### Contributor License Agreement
 
-First-time contributors are asked to sign the CLA. The CLA Assistant bot
-comments on your PR with the text and the phrase to reply with; the check
-clears once you have.
+This repository does not run the upstream CLA Assistant workflow, so no CLA
+signature is required. By contributing you agree that your changes are licensed
+under GPL-3.0, like the rest of the repository.
 
 ## Setup
 
@@ -107,41 +108,20 @@ conflicts with every other one that does.
 
 ## Cutting a release
 
-1. **Roll the changelog first**, in a PR merged before the release: run
-   `python scripts/fold_changelog_fragments.py` to fold `changelog.d/` into
-   `## [Unreleased]` (it deletes the folded fragments), then rename
-   `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, give it the same
-   `[Full notes](...)` header line the other releases carry, add its compare
-   link at the bottom of the file and point `[Unreleased]` at `vX.Y.Z...HEAD`,
-   leaving an empty `## [Unreleased]` above it. Mark every entry that changes
-   what a script sees (an output shape, an error code, an exit code, a removed
-   command or option) `**Breaking:**` under Changed. If the fold stops during
-   cleanup, inspect `git diff -- CHANGELOG.md` before retrying. If all entries
-   are already folded, delete the corresponding leftover fragments by hand.
-2. **Publish the GitHub release `vX.Y.Z` from a verified main commit, never as a draft.**
-   Fetch `origin/main` and check it out in a clean detached worktree. Record its
-   SHA with `git rev-parse HEAD` and run
-   `python scripts/fold_changelog_fragments.py --check --empty` there. A
-   fragment merged after the roll PR is still in `changelog.d/`, and its change
-   would ship in X.Y.Z with its note in the next release. Recover in two PRs,
-   in this order, before tagging: first a PR that touches only `CHANGELOG.md`
-   and moves the bullet under `## [X.Y.Z]` by hand (the placement check exempts
-   a CHANGELOG-only diff, and would fail one that also deletes the fragment),
-   then a PR that deletes the fragment. Repeat the checkout and empty check
-   against updated `origin/main`. The fold writes only to `## [Unreleased]`, so
-   use the two-PR recovery for a late fragment. Publish with
-   `gh release create vX.Y.Z --target <verified-sha>` and the release notes.
-   The immutable target keeps later merges out of the release. If the tag
-   already exists, verify it points to that SHA before publishing.
-   `.github/workflows/publish_package.yml` runs only on the
-   `release: created` event, which a draft never fires, and it takes the version
-   from the tag with the `v` stripped. If the publish job failed before PyPI
-   took any file (there is no page at `pypi.org/project/comfy-cli/X.Y.Z/`),
-   re-run the failed job. PyPI never takes the same file name twice, so a file
-   it already took is replaced only by a new patch version.
-3. **Check the workflow run.** Its second job, `test-pip-installation`, installs
-   `comfy-cli==X.Y.Z` from PyPI and runs `comfy --help`; that job passing is the
-   check that the release shipped.
+Comfy-Cli-Plus is **not published to PyPI** and has no automated publish
+workflow; releases are git tags / GitHub releases cut from `main`.
+
+1. **Roll the changelog first**: run `python scripts/fold_changelog_fragments.py`
+   to fold `changelog.d/` into `## [Unreleased]` (it deletes the folded
+   fragments), then rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add
+   its compare link at the bottom of `CHANGELOG.md`, point `[Unreleased]` at
+   `vX.Y.Z...HEAD`, and leave an empty `## [Unreleased]` above it. Mark entries
+   that change what a script sees (output shape, error code, exit code, removed
+   command or option) `**Breaking:**` under Changed.
+2. **Tag a verified `main` commit**: check out `origin/main`, run
+   `python scripts/fold_changelog_fragments.py --check --empty` (no leftover
+   fragments), then publish the GitHub release `vX.Y.Z` with the release notes
+   from `CHANGELOG.md`.
 
 ## Running the unit tests
 
