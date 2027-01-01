@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Comfy-Cli-Plus upstream sync helper.
 
-Snapshot-syncs Comfy-Org/comfy-cli into this repository as a single squash
-commit authored by the local git user, so upstream commit authors never enter
-this repository's default-branch history (and its contributor list).
+Snapshot-syncs Comfy-Org/comfy-cli into this repository as a single commit
+authored by the local git user (applies the baseline..upstream/main diff with
+`git apply --3way`), so upstream commit authors never enter this repository's
+default-branch history (and its contributor list).
 
 Usage:
     python scripts/sync_upstream.py --dry-run
@@ -109,14 +110,32 @@ def main() -> int:
         print("Dry run only; nothing changed.")
         return 0
 
-    # --- squash merge ----------------------------------------------------
-    print("Squash-merging upstream/main ...")
-    merge = git("merge", "--squash", "--allow-unrelated-histories", "upstream/main", check=False)
-    if merge.returncode != 0:
-        sys.stderr.write(merge.stdout or "")
-        sys.stderr.write(merge.stderr or "")
+    # --- apply upstream delta (baseline -> upstream/main) ---------------
+    # A plain merge is unusable here: our history is orphaned, so git has no
+    # merge base and even `merge --squash --allow-unrelated-histories` turns
+    # every upstream change into an add/add conflict. Applying the
+    # baseline..upstream diff keeps 3-way merging against the recorded baseline.
+    print("Applying upstream delta (baseline..upstream/main) ...")
+    diff = subprocess.run(
+        ["git", "diff", "--binary", "--full-index", baseline, new],
+        cwd=ROOT,
+        capture_output=True,
+    )
+    if diff.returncode != 0:
+        sys.stderr.write(diff.stderr.decode("utf-8", "replace"))
+        fail("failed to compute the upstream diff")
+    apply_proc = subprocess.run(
+        ["git", "apply", "--3way", "-"],
+        cwd=ROOT,
+        input=diff.stdout,
+        capture_output=True,
+    )
+    if apply_proc.returncode != 0:
+        sys.stderr.write(apply_proc.stdout.decode("utf-8", "replace"))
+        sys.stderr.write(apply_proc.stderr.decode("utf-8", "replace"))
         print(
-            "\nMerge stopped (conflicts?). Resolve them, then finish by hand:\n"
+            "\nPatch stopped (conflicts with local changes?). Resolve markers in the\n"
+            "conflicted files, then finish by hand:\n"
             "  1. edit conflicted files, then: git add -A\n"
             f"  2. update UPSTREAM.md baseline to {new} (tag/date too)\n"
             f'  3. git commit -s -m "sync: upstream comfy-cli {baseline[:8]} -> {new[:8]}"\n'
