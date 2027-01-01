@@ -7,7 +7,7 @@
 > **Unofficial enhanced edition / 非官方优化增强版**
 > Comfy-Cli-Plus is a community derivative of [Comfy-Org/comfy-cli](https://github.com/Comfy-Org/comfy-cli) (GPL-3.0) and is **not affiliated with or endorsed by Comfy Org**.
 > 本仓库基于官方 `comfy-cli` 进行优化增强，与 Comfy Org 无关联、未获其背书。
-> Baseline and sync workflow: [UPSTREAM.md](UPSTREAM.md), [docs/upstream-sync.md](docs/upstream-sync.md).
+> Sync workflow: [docs/upstream-sync.md](docs/upstream-sync.md).
 
 comfy-cli is a command-line tool for installing, running, and extending
 [ComfyUI](https://github.com/comfyanonymous/ComfyUI) — the open-source
